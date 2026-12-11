@@ -1,0 +1,912 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SI-KREDENSIAL — Sistem Informasi Kredensial Keperawatan</title>
+  <style>
+    :root {
+      --teal: #006a6a;
+      --teal-dark: #004d4d;
+      --teal-soft: #e6f4f3;
+      --bg: #f4f7f8;
+      --card: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #cbd5e1;
+      --ok-bg: #dcfce7;
+      --ok-text: #166534;
+      --warn-bg: #fef9c3;
+      --warn-text: #854d0e;
+      --err-bg: #fee2e2;
+      --err-text: #991b1b;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); line-height: 1.5; }
+    header {
+      background: linear-gradient(135deg, var(--teal-dark), var(--teal));
+      color: #fff; padding: 14px 24px;
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
+      position: sticky; top: 0; z-index: 20; box-shadow: 0 2px 8px rgba(0,0,0,.12);
+    }
+    .brand { font-size: 1.1rem; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+    .user-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; font-size: .88rem; }
+    .badge {
+      padding: 3px 10px; border-radius: 999px; font-size: .78rem; font-weight: 600;
+      display: inline-block; background: var(--teal-soft); color: var(--teal-dark);
+    }
+    .badge.ok { background: var(--ok-bg); color: var(--ok-text); }
+    .badge.warn { background: var(--warn-bg); color: var(--warn-text); }
+    .badge.err { background: var(--err-bg); color: var(--err-text); }
+    .container { max-width: 1200px; margin: 20px auto; padding: 0 16px 40px; }
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 10px;
+      padding: 20px; margin-bottom: 18px; box-shadow: 0 1px 3px rgba(0,0,0,.04);
+    }
+    h2 { font-size: 1.1rem; color: var(--teal-dark); margin-bottom: 12px; }
+    h3 { font-size: .98rem; margin: 14px 0 8px; color: var(--text); }
+    .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+    .tab-btn, button {
+      border: none; border-radius: 7px; padding: 8px 14px; font-size: .88rem; font-weight: 600;
+      cursor: pointer; transition: .15s;
+    }
+    .tab-btn { background: #e2e8f0; color: var(--text); }
+    .tab-btn.active { background: var(--teal); color: #fff; }
+    .btn-primary { background: var(--teal); color: #fff; }
+    .btn-primary:hover { background: var(--teal-dark); }
+    .btn-secondary { background: #e2e8f0; color: var(--text); }
+    .btn-secondary:hover { background: #cbd5e1; }
+    .btn-ok { background: #15803d; color: #fff; }
+    .btn-err { background: #b91c1c; color: #fff; }
+    .btn-sm { padding: 5px 10px; font-size: .8rem; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+    .field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; }
+    label { font-size: .82rem; font-weight: 600; color: var(--muted); }
+    input, select, textarea {
+      width: 100%; padding: 8px 10px; border: 1px solid var(--border); border-radius: 6px;
+      font-size: .9rem; background: #fff;
+    }
+    textarea { min-height: 70px; resize: vertical; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: .86rem; margin-top: 8px; }
+    th, td { border: 1px solid var(--border); padding: 8px 10px; text-align: left; vertical-align: top; }
+    th { background: var(--teal); color: #fff; font-weight: 600; }
+    tr:nth-child(even) td { background: #f8fafc; }
+    .stat-box {
+      background: var(--teal-soft); border: 1px solid #b2dfdb; border-radius: 8px; padding: 14px;
+    }
+    .stat-num { font-size: 1.5rem; font-weight: 700; color: var(--teal-dark); }
+    .rkk-item {
+      border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px;
+      margin-bottom: 8px; background: #f8fafc;
+    }
+    .toast {
+      position: fixed; bottom: 20px; right: 20px; background: #0f172a; color: #fff;
+      padding: 10px 16px; border-radius: 8px; font-size: .88rem; z-index: 99;
+      box-shadow: 0 4px 12px rgba(0,0,0,.2); display: none;
+    }
+    .hidden { display: none !important; }
+    .login-box { max-width: 440px; margin: 40px auto; }
+    .demo-btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .print-area { display: none; }
+    @media print {
+      header, .container > :not(.print-area), .toast { display: none !important; }
+      .print-area { display: block !important; background: #fff; padding: 20px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">🩺 SI-KREDENSIAL KEPERAWATAN</div>
+    <div class="user-bar" id="headerUserBar">
+      <span id="syncStatusText">Sheets: Lokal</span>
+      <button class="btn-secondary btn-sm" onclick="openSheetsPanel()">⚙️ Google Sheets</button>
+    </div>
+  </header>
+
+  <div class="container">
+    <!-- HALAMAN LOGIN -->
+    <div id="loginSection" class="card login-box">
+      <h2>Masuk ke Sistem Kredensial</h2>
+      <p style="font-size:.86rem;color:var(--muted);margin-bottom:14px;">
+        Gunakan akun Perawat atau Mitra Bestari untuk mengakses fitur sesuai peran.
+      </p>
+      <form onsubmit="handleLogin(event)">
+        <div class="field">
+          <label>Email atau NIP/NIRA</label>
+          <input type="text" id="loginId" required placeholder="contoh: perawat1@rs.id atau 3171012001" />
+        </div>
+        <div class="field">
+          <label>Password</label>
+          <input type="password" id="loginPass" required placeholder="Masukkan password" />
+        </div>
+        <button type="submit" class="btn-primary" style="width:100%;">Masuk</button>
+      </form>
+
+      <h3>Login Cepat Akun Demo</h3>
+      <div class="demo-btns">
+        <button class="btn-secondary btn-sm" onclick="quickLogin('rina@rs.id','123456')">Perawat (PK II)</button>
+        <button class="btn-secondary btn-sm" onclick="quickLogin('budi@rs.id','123456')">Perawat (PK III)</button>
+        <button class="btn-secondary btn-sm" onclick="quickLogin('bestari@rs.id','123456')">Mitra Bestari</button>
+      </div>
+    </div>
+
+    <!-- APLIKASI UTAMA -->
+    <div id="appSection" class="hidden">
+      <div class="card" style="padding:12px 18px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;">
+        <div>
+          <strong id="activeUserName">-</strong>
+          <span class="badge" id="activeUserRole">-</span>
+          <span id="activeUserUnit" style="font-size:.85rem;color:var(--muted);margin-left:6px;"></span>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn-secondary btn-sm" onclick="pullFromSheets()">⬇️ Pull Sheets</button>
+          <button class="btn-secondary btn-sm" onclick="pushToSheets()">⬆️ Push Sheets</button>
+          <button class="btn-err btn-sm" onclick="logout()">Keluar</button>
+        </div>
+      </div>
+
+      <div class="tabs" id="navTabs"></div>
+      <div id="tabContent"></div>
+    </div>
+
+    <!-- AREA CETAK SPK -->
+    <div id="printArea" class="print-area"></div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const STORAGE_KEY = 'SI_KREDENSIAL_DB_V1';
+    const URL_KEY = 'SI_KREDENSIAL_GAS_URL';
+
+    const SEED_DATA = {
+      Data_Perawat: [
+        { id_perawat: 'PRW-001', nip_nik: '3171012001', nama_lengkap: 'Ns. Rina Marlina, S.Kep', email: 'rina@rs.id', password: '123456', role: 'Perawat', unit_kerja: 'Rawat Inap Bedah', jenjang_pk_saat_ini: 'PK II', no_str: 'STR-2023-001122', masa_berlaku_str: '2028-05-12', no_sipp: 'SIPP-445/2023', masa_berlaku_sipp: '2028-05-12', status_aktif: 'Aktif' },
+        { id_perawat: 'PRW-002', nip_nik: '3171012002', nama_lengkap: 'Ns. Budi Santoso, S.Kep', email: 'budi@rs.id', password: '123456', role: 'Perawat', unit_kerja: 'IGD', jenjang_pk_saat_ini: 'PK III', no_str: 'STR-2022-008899', masa_berlaku_str: '2027-08-20', no_sipp: 'SIPP-210/2022', masa_berlaku_sipp: '2027-08-20', status_aktif: 'Aktif' },
+        { id_perawat: 'PRW-003', nip_nik: '3171011001', nama_lengkap: 'Ns. Siti Aminah, M.Kep', email: 'bestari@rs.id', password: '123456', role: 'Mitra Bestari', unit_kerja: 'Komite Keperawatan', jenjang_pk_saat_ini: 'PK IV', no_str: 'STR-2021-005544', masa_berlaku_str: '2029-01-10', no_sipp: 'SIPP-102/2021', masa_berlaku_sipp: '2029-01-10', status_aktif: 'Aktif' }
+      ],
+      Master_Kewenangan: [
+        { kode_rkk: 'RKK-01', kategori: 'Asuhan Dasar', uraian_kewenangan: 'Pengkajian keperawatan dasar pasien tanpa komplikasi', jenjang_pk: 'PK I', status_aktif: 'Aktif' },
+        { kode_rkk: 'RKK-02', kategori: 'Tindakan Keperawatan', uraian_kewenangan: 'Pemasangan infus perifer dewasa tanpa penyulit', jenjang_pk: 'PK I', status_aktif: 'Aktif' },
+        { kode_rkk: 'RKK-03', kategori: 'Tindakan Keperawatan', uraian_kewenangan: 'Perawatan luka akut dan kronis sederhana', jenjang_pk: 'PK II', status_aktif: 'Aktif' },
+        { kode_rkk: 'RKK-04', kategori: 'Pemberian Obat', uraian_kewenangan: 'Pemberian obat parenteral (IV, IM, SC, IC) prinsip 7 benar', jenjang_pk: 'PK II', status_aktif: 'Aktif' },
+        { kode_rkk: 'RKK-05', kategori: 'Gawat Darurat', uraian_kewenangan: 'Resusitasi jantung paru (RJP) dan manajemen jalan napas dasar', jenjang_pk: 'PK III', status_aktif: 'Aktif' },
+        { kode_rkk: 'RKK-06', kategori: 'Pemantauan Intensif', uraian_kewenangan: 'Interpretasi EKG dasar dan pemantauan hemodinamik non-invasif', jenjang_pk: 'PK III', status_aktif: 'Aktif' }
+      ],
+      Pengajuan_Kredensial: [
+        { id_pengajuan: 'KRD-2026-001', tanggal_pengajuan: '2026-12-01', id_perawat: 'PRW-001', nama_perawat: 'Ns. Rina Marlina, S.Kep', unit_kerja: 'Rawat Inap Bedah', jenis_pengajuan: 'Kenaikan Jenjang', jenjang_pk_dituju: 'PK III', daftar_kode_rkk_diajukan: 'RKK-05, RKK-06', status_verifikasi: 'Menunggu Verifikasi', id_mitra_bestari: '', nama_mitra_bestari: '-', tanggal_verifikasi: '-', catatan_asesmen: '-', nomor_spk: '-' },
+        { id_pengajuan: 'KRD-2026-002', tanggal_pengajuan: '2026-11-15', id_perawat: 'PRW-002', nama_perawat: 'Ns. Budi Santoso, S.Kep', unit_kerja: 'IGD', jenis_pengajuan: 'Rekredensial', jenjang_pk_dituju: 'PK III', daftar_kode_rkk_diajukan: 'RKK-05, RKK-06', status_verifikasi: 'Disetujui', id_mitra_bestari: 'PRW-003', nama_mitra_bestari: 'Ns. Siti Aminah, M.Kep', tanggal_verifikasi: '2026-11-25', catatan_asesmen: 'Kompeten penuh pada seluruh RKK PK III', nomor_spk: 'SPK/KOMKEP/XI/2026/014' }
+      ],
+      Detail_Asesmen_RKK: [
+        { id_asesmen: 'ASM-001', id_pengajuan: 'KRD-2026-001', kode_rkk: 'RKK-05', uraian_kewenangan: 'Resusitasi jantung paru (RJP) dan manajemen jalan napas dasar', self_assessment: 'Mandiri', rekomendasi_mitra_bestari: 'Belum Dinilai', keterangan: 'Siap diuji klinis' },
+        { id_asesmen: 'ASM-002', id_pengajuan: 'KRD-2026-001', kode_rkk: 'RKK-06', uraian_kewenangan: 'Interpretasi EKG dasar dan pemantauan hemodinamik non-invasif', self_assessment: 'Dengan Supervisi', rekomendasi_mitra_bestari: 'Belum Dinilai', keterangan: 'Perlu pendampingan interpretasi aritmia' },
+        { id_asesmen: 'ASM-003', id_pengajuan: 'KRD-2026-002', kode_rkk: 'RKK-05', uraian_kewenangan: 'Resusitasi jantung paru (RJP) dan manajemen jalan napas dasar', self_assessment: 'Mandiri', rekomendasi_mitra_bestari: 'Mandiri', keterangan: 'Terverifikasi kompetensi IGD' },
+        { id_asesmen: 'ASM-004', id_pengajuan: 'KRD-2026-002', kode_rkk: 'RKK-06', uraian_kewenangan: 'Interpretasi EKG dasar dan pemantauan hemodinamik non-invasif', self_assessment: 'Mandiri', rekomendasi_mitra_bestari: 'Mandiri', keterangan: 'Lulus asesmen' }
+      ]
+    };
+
+    let db = loadDB();
+    let currentUser = null;
+    let activeTab = '';
+    let autoSyncTimer = null;
+
+    function loadDB() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch (e) {}
+      const copy = JSON.parse(JSON.stringify(SEED_DATA));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(copy));
+      return copy;
+    }
+
+    function saveDB(autoPush = true) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+      if (autoPush && getGasUrl() && document.getElementById('autoSyncToggle')?.checked) {
+        pushToSheets(true);
+      }
+    }
+
+    function getGasUrl() {
+      return (localStorage.getItem(URL_KEY) || '').trim();
+    }
+
+    function toast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.style.display = 'block';
+      clearTimeout(el._t);
+      el._t = setTimeout(() => { el.style.display = 'none'; }, 3000);
+    }
+
+    function statusBadge(st) {
+      if (st === 'Disetujui') return `<span class="badge ok">${st}</span>`;
+      if (st === 'Ditolak' || st === 'Revisi') return `<span class="badge err">${st}</span>`;
+      return `<span class="badge warn">${st}</span>`;
+    }
+
+    // AUTH
+    function handleLogin(e) {
+      e.preventDefault();
+      const idVal = document.getElementById('loginId').value.trim().toLowerCase();
+      const passVal = document.getElementById('loginPass').value;
+      const found = db.Data_Perawat.find(u =>
+        (u.email.toLowerCase() === idVal || String(u.nip_nik).toLowerCase() === idVal) &&
+        String(u.password) === passVal
+      );
+      if (!found) return toast('Email/NIP atau password tidak cocok.');
+      currentUser = found;
+      enterApp();
+    }
+
+    function quickLogin(email, pass) {
+      document.getElementById('loginId').value = email;
+      document.getElementById('loginPass').value = pass;
+      const found = db.Data_Perawat.find(u => u.email === email && u.password === pass);
+      currentUser = found;
+      enterApp();
+    }
+
+    function logout() {
+      currentUser = null;
+      document.getElementById('appSection').classList.add('hidden');
+      document.getElementById('loginSection').classList.remove('hidden');
+    }
+
+    function enterApp() {
+      document.getElementById('loginSection').classList.add('hidden');
+      document.getElementById('appSection').classList.remove('hidden');
+      document.getElementById('activeUserName').textContent = currentUser.nama_lengkap;
+      document.getElementById('activeUserRole').textContent = currentUser.role;
+      document.getElementById('activeUserUnit').textContent = `• ${currentUser.unit_kerja} (${currentUser.jenjang_pk_saat_ini})`;
+
+      const tabs = currentUser.role === 'Mitra Bestari'
+        ? [
+            { id: 'verifikasi', label: '✅ Verifikasi Kredensial' },
+            { id: 'master_rkk', label: '📋 Master Kewenangan Klinis' },
+            { id: 'master_perawat', label: '👥 Data Perawat' },
+            { id: 'sheets', label: '🗄️ Google Sheets & Export' }
+          ]
+        : [
+            { id: 'pengajuan_saya', label: '📄 Pengajuan Saya' },
+            { id: 'registrasi_kredensial', label: '➕ Registrasi Kredensial' },
+            { id: 'profil_saya', label: '🪪 Profil & STR/SIPP' },
+            { id: 'sheets', label: '🗄️ Google Sheets & Export' }
+          ];
+
+      activeTab = tabs[0].id;
+      document.getElementById('navTabs').innerHTML = tabs.map(t =>
+        `<button class="tab-btn ${t.id === activeTab ? 'active' : ''}" id="tabbtn-${t.id}" onclick="switchTab('${t.id}')">${t.label}</button>`
+      ).join('');
+      renderTab();
+    }
+
+    function switchTab(tabId) {
+      activeTab = tabId;
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById('tabbtn-' + tabId)?.classList.add('active');
+      renderTab();
+    }
+
+    function openSheetsPanel() {
+      if (!currentUser) {
+        alert('Silakan login terlebih dahulu untuk membuka menu Google Sheets.');
+        return;
+      }
+      switchTab('sheets');
+    }
+
+    function renderTab() {
+      const box = document.getElementById('tabContent');
+      if (activeTab === 'pengajuan_saya') renderPengajuanPerawat(box);
+      else if (activeTab === 'registrasi_kredensial') renderRegistrasiKredensial(box);
+      else if (activeTab === 'profil_saya') renderProfilPerawat(box);
+      else if (activeTab === 'verifikasi') renderVerifikasiBestari(box);
+      else if (activeTab === 'master_rkk') renderMasterRKK(box);
+      else if (activeTab === 'master_perawat') renderMasterPerawat(box);
+      else if (activeTab === 'sheets') renderSheetsTab(box);
+    }
+
+    // --- PERAWAT: PENGAJUAN SAYA ---
+    function renderPengajuanPerawat(box) {
+      const list = db.Pengajuan_Kredensial.filter(p => p.id_perawat === currentUser.id_perawat);
+      box.innerHTML = `
+        <div class="card">
+          <h2>Riwayat Pengajuan Kredensial Saya</h2>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>ID</th><th>Tanggal</th><th>Jenis</th><th>Jenjang Dituju</th>
+                  <th>RKK Diajukan</th><th>Status</th><th>No. SPK & Catatan</th><th>Aksi</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${list.length ? list.map(p => `
+                  <tr>
+                    <td><strong>${p.id_pengajuan}</strong></td>
+                    <td>${p.tanggal_pengajuan}</td>
+                    <td>${p.jenis_pengajuan}</td>
+                    <td><span class="badge">${p.jenjang_pk_dituju}</span></td>
+                    <td>${p.daftar_kode_rkk_diajukan}</td>
+                    <td>${statusBadge(p.status_verifikasi)}</td>
+                    <td>
+                      <div><strong>SPK:</strong> ${p.nomor_spk}</div>
+                      <div style="font-size:.8rem;color:var(--muted);">${p.catatan_asesmen}</div>
+                    </td>
+                    <td>
+                      ${p.status_verifikasi === 'Disetujui'
+                        ? `<button class="btn-primary btn-sm" onclick="cetakSPK('${p.id_pengajuan}')">🖨️ Cetak SPK</button>`
+                        : `<button class="btn-secondary btn-sm" onclick="lihatDetailAsesmen('${p.id_pengajuan}')">Detail</button>`}
+                    </td>
+                  </tr>
+                `).join('') : '<tr><td colspan="8">Belum ada pengajuan kredensial.</td></tr>'}
+              </tbody>
+            </table>
+          </div>
+          <div id="detailAsesmenBox" style="margin-top:14px;"></div>
+        </div>
+      `;
+    }
+
+    function lihatDetailAsesmen(idPengajuan) {
+      const rows = db.Detail_Asesmen_RKK.filter(d => d.id_pengajuan === idPengajuan);
+      document.getElementById('detailAsesmenBox').innerHTML = `
+        <div class="card" style="background:#f8fafc;">
+          <h3>Detail Asesmen RKK — ${idPengajuan}</h3>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Kode</th><th>Uraian Kewenangan</th><th>Self Assessment</th><th>Rekomendasi Bestari</th><th>Keterangan</th></tr></thead>
+              <tbody>
+                ${rows.map(r => `
+                  <tr>
+                    <td>${r.kode_rkk}</td>
+                    <td>${r.uraian_kewenangan}</td>
+                    <td>${r.self_assessment}</td>
+                    <td><strong>${r.rekomendasi_mitra_bestari}</strong></td>
+                    <td>${r.keterangan}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    // --- PERAWAT: REGISTRASI KREDENSIAL ---
+    function renderRegistrasiKredensial(box) {
+      const rkkAktif = db.Master_Kewenangan.filter(r => r.status_aktif === 'Aktif');
+      box.innerHTML = `
+        <div class="card">
+          <h2>Formulir Registrasi Kredensial & Self-Assessment RKK</h2>
+          <form onsubmit="submitPengajuan(event)">
+            <div class="grid">
+              <div class="field">
+                <label>Jenis Pengajuan</label>
+                <select id="regJenis">
+                  <option value="Kredensial Awal">Kredensial Awal</option>
+                  <option value="Kenaikan Jenjang">Kenaikan Jenjang</option>
+                  <option value="Rekredensial">Rekredensial</option>
+                </select>
+              </div>
+              <div class="field">
+                <label>Jenjang PK Dituju</label>
+                <select id="regJenjang" onchange="filterRKKChecklist()">
+                  <option value="">-- Semua Jenjang --</option>
+                  <option value="PK I">PK I</option>
+                  <option value="PK II">PK II</option>
+                  <option value="PK III">PK III</option>
+                </select>
+              </div>
+            </div>
+
+            <h3>Pilih Butir Rincian Kewenangan Klinis (RKK) & Self-Assessment</h3>
+            <div id="rkkChecklistContainer">
+              ${rkkAktif.map(r => `
+                <div class="rkk-item" data-pk="${r.jenjang_pk}">
+                  <label style="display:flex;align-items:flex-start;gap:8px;cursor:pointer;color:var(--text);">
+                    <input type="checkbox" class="rkk-check" value="${r.kode_rkk}" style="width:auto;margin-top:3px;" />
+                    <span><strong>${r.kode_rkk}</strong> [${r.jenjang_pk} • ${r.kategori}] — ${r.uraian_kewenangan}</span>
+                  </label>
+                  <div class="grid" style="margin-top:8px;">
+                    <div class="field" style="margin-bottom:0;">
+                      <label>Self Assessment</label>
+                      <select id="self_${r.kode_rkk}">
+                        <option value="Mandiri">Mandiri</option>
+                        <option value="Dengan Supervisi">Dengan Supervisi</option>
+                      </select>
+                    </div>
+                    <div class="field" style="margin-bottom:0;">
+                      <label>Catatan / Bukti Logbook</label>
+                      <input type="text" id="ket_${r.kode_rkk}" placeholder="Contoh: 15 tindakan terdokumentasi" />
+                    </div>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+
+            <button type="submit" class="btn-primary" style="margin-top:10px;">Kirim Pengajuan Kredensial</button>
+          </form>
+        </div>
+      `;
+    }
+
+    function filterRKKChecklist() {
+      const pk = document.getElementById('regJenjang').value;
+      document.querySelectorAll('#rkkChecklistContainer .rkk-item').forEach(el => {
+        el.style.display = (!pk || el.dataset.pk === pk) ? 'block' : 'none';
+      });
+    }
+
+    function submitPengajuan(e) {
+      e.preventDefault();
+      const checked = Array.from(document.querySelectorAll('.rkk-check:checked')).map(cb => cb.value);
+      if (!checked.length) return toast('Pilih minimal 1 butir RKK.');
+
+      const idPengajuan = 'KRD-' + new Date().getFullYear() + '-' + String(db.Pengajuan_Kredensial.length + 1).padStart(3, '0');
+      const today = new Date().toISOString().slice(0, 10);
+      const jenis = document.getElementById('regJenis').value;
+      const jenjang = document.getElementById('regJenjang').value || currentUser.jenjang_pk_saat_ini;
+
+      const pengajuanBaru = {
+        id_pengajuan: idPengajuan,
+        tanggal_pengajuan: today,
+        id_perawat: currentUser.id_perawat,
+        nama_perawat: currentUser.nama_lengkap,
+        unit_kerja: currentUser.unit_kerja,
+        jenis_pengajuan: jenis,
+        jenjang_pk_dituju: jenjang,
+        daftar_kode_rkk_diajukan: checked.join(', '),
+        status_verifikasi: 'Menunggu Verifikasi',
+        id_mitra_bestari: '',
+        nama_mitra_bestari: '-',
+        tanggal_verifikasi: '-',
+        catatan_asesmen: '-',
+        nomor_spk: '-'
+      };
+
+      const startIdx = db.Detail_Asesmen_RKK.length;
+      checked.forEach((kode, i) => {
+        const master = db.Master_Kewenangan.find(m => m.kode_rkk === kode) || {};
+        db.Detail_Asesmen_RKK.push({
+          id_asesmen: 'ASM-' + String(startIdx + i + 1).padStart(3, '0'),
+          id_pengajuan: idPengajuan,
+          kode_rkk: kode,
+          uraian_kewenangan: master.uraian_kewenangan || '',
+          self_assessment: document.getElementById('self_' + kode)?.value || 'Mandiri',
+          rekomendasi_mitra_bestari: 'Belum Dinilai',
+          keterangan: document.getElementById('ket_' + kode)?.value || 'Menunggu asesmen'
+        });
+      });
+
+      db.Pengajuan_Kredensial.unshift(pengajuanBaru);
+      saveDB();
+      toast('Pengajuan ' + idPengajuan + ' berhasil dikirim.');
+      switchTab('pengajuan_saya');
+    }
+
+    // --- PERAWAT: PROFIL ---
+    function renderProfilPerawat(box) {
+      box.innerHTML = `
+        <div class="card">
+          <h2>Profil & Status STR / SIPP</h2>
+          <form onsubmit="updateProfil(event)">
+            <div class="grid">
+              <div class="field"><label>NIP / NIK</label><input type="text" id="pNip" value="${currentUser.nip_nik}" required /></div>
+              <div class="field"><label>Nama Lengkap</label><input type="text" id="pNama" value="${currentUser.nama_lengkap}" required /></div>
+              <div class="field"><label>Unit Kerja</label><input type="text" id="pUnit" value="${currentUser.unit_kerja}" required /></div>
+              <div class="field"><label>Jenjang PK Saat Ini</label>
+                <select id="pPk">
+                  ${['PK I','PK II','PK III','PK IV'].map(pk => `<option ${currentUser.jenjang_pk_saat_ini===pk?'selected':''}>${pk}</option>`).join('')}
+                </select>
+              </div>
+              <div class="field"><label>No. STR</label><input type="text" id="pStr" value="${currentUser.no_str}" /></div>
+              <div class="field"><label>Masa Berlaku STR</label><input type="date" id="pStrExp" value="${currentUser.masa_berlaku_str}" /></div>
+              <div class="field"><label>No. SIPP</label><input type="text" id="pSipp" value="${currentUser.no_sipp}" /></div>
+              <div class="field"><label>Masa Berlaku SIPP</label><input type="date" id="pSippExp" value="${currentUser.masa_berlaku_sipp}" /></div>
+            </div>
+            <button type="submit" class="btn-primary">Simpan Profil</button>
+          </form>
+        </div>
+      `;
+    }
+
+    function updateProfil(e) {
+      e.preventDefault();
+      const idx = db.Data_Perawat.findIndex(u => u.id_perawat === currentUser.id_perawat);
+      if (idx === -1) return;
+      Object.assign(db.Data_Perawat[idx], {
+        nip_nik: document.getElementById('pNip').value.trim(),
+        nama_lengkap: document.getElementById('pNama').value.trim(),
+        unit_kerja: document.getElementById('pUnit').value.trim(),
+        jenjang_pk_saat_ini: document.getElementById('pPk').value,
+        no_str: document.getElementById('pStr').value.trim(),
+        masa_berlaku_str: document.getElementById('pStrExp').value,
+        no_sipp: document.getElementById('pSipp').value.trim(),
+        masa_berlaku_sipp: document.getElementById('pSippExp').value
+      });
+      currentUser = db.Data_Perawat[idx];
+      saveDB();
+      enterApp();
+      toast('Profil berhasil diperbarui.');
+    }
+
+    // --- MITRA BESTARI: VERIFIKASI ---
+    function renderVerifikasiBestari(box) {
+      const total = db.Pengajuan_Kredensial.length;
+      const pending = db.Pengajuan_Kredensial.filter(p => p.status_verifikasi === 'Menunggu Verifikasi').length;
+      const approved = db.Pengajuan_Kredensial.filter(p => p.status_verifikasi === 'Disetujui').length;
+
+      box.innerHTML = `
+        <div class="grid" style="margin-bottom:16px;">
+          <div class="stat-box"><div>Total Pengajuan</div><div class="stat-num">${total}</div></div>
+          <div class="stat-box"><div>Menunggu Verifikasi</div><div class="stat-num">${pending}</div></div>
+          <div class="stat-box"><div>Disetujui & Terbit SPK</div><div class="stat-num">${approved}</div></div>
+        </div>
+        <div class="card">
+          <h2>Daftar Pengajuan Kredensial</h2>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>ID</th><th>Perawat</th><th>Unit</th><th>Jenis / PK</th>
+                  <th>RKK</th><th>Status</th><th>No. SPK</th><th>Aksi</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${db.Pengajuan_Kredensial.map(p => `
+                  <tr>
+                    <td><strong>${p.id_pengajuan}</strong></td>
+                    <td>${p.nama_perawat}<br><span style="font-size:.78rem;color:var(--muted);">${p.tanggal_pengajuan}</span></td>
+                    <td>${p.unit_kerja}</td>
+                    <td>${p.jenis_pengajuan}<br><strong>${p.jenjang_pk_dituju}</strong></td>
+                    <td>${p.daftar_kode_rkk_diajukan}</td>
+                    <td>${statusBadge(p.status_verifikasi)}</td>
+                    <td>${p.nomor_spk}</td>
+                    <td>
+                      <button class="btn-primary btn-sm" onclick="bukaFormVerifikasi('${p.id_pengajuan}')">Asesmen</button>
+                      ${p.status_verifikasi === 'Disetujui' ? `<button class="btn-secondary btn-sm" onclick="cetakSPK('${p.id_pengajuan}')">SPK</button>` : ''}
+                    </td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+          <div id="formVerifikasiBox" style="margin-top:16px;"></div>
+        </div>
+      `;
+    }
+
+    function bukaFormVerifikasi(idPengajuan) {
+      const p = db.Pengajuan_Kredensial.find(x => x.id_pengajuan === idPengajuan);
+      const details = db.Detail_Asesmen_RKK.filter(d => d.id_pengajuan === idPengajuan);
+      if (!p) return;
+
+      document.getElementById('formVerifikasiBox').innerHTML = `
+        <div class="card" style="background:#f8fafc;border-color:var(--teal);">
+          <h3>Verifikasi Mitra Bestari — ${p.id_pengajuan} (${p.nama_perawat})</h3>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Kode</th><th>Uraian RKK</th><th>Self Assessment</th><th>Rekomendasi Bestari</th><th>Keterangan</th></tr></thead>
+              <tbody>
+                ${details.map(d => `
+                  <tr>
+                    <td>${d.kode_rkk}</td>
+                    <td>${d.uraian_kewenangan}</td>
+                    <td>${d.self_assessment}</td>
+                    <td>
+                      <select id="rek_${d.id_asesmen}">
+                        ${['Belum Dinilai','Mandiri','Dengan Supervisi','Belum Kompeten'].map(opt =>
+                          `<option ${d.rekomendasi_mitra_bestari===opt?'selected':''}>${opt}</option>`
+                        ).join('')}
+                      </select>
+                    </td>
+                    <td><input type="text" id="ketAsm_${d.id_asesmen}" value="${d.keterangan}" /></td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+          <div class="grid" style="margin-top:12px;">
+            <div class="field">
+              <label>Keputusan Verifikasi</label>
+              <select id="verStatus">
+                <option ${p.status_verifikasi==='Disetujui'?'selected':''}>Disetujui</option>
+                <option ${p.status_verifikasi==='Revisi'?'selected':''}>Revisi</option>
+                <option ${p.status_verifikasi==='Ditolak'?'selected':''}>Ditolak</option>
+                <option ${p.status_verifikasi==='Menunggu Verifikasi'?'selected':''}>Menunggu Verifikasi</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Nomor SPK (jika Disetujui)</label>
+              <input type="text" id="verNoSpk" value="${p.nomor_spk !== '-' ? p.nomor_spk : 'SPK/KOMKEP/' + new Date().getFullYear() + '/' + idPengajuan.slice(-3)}" />
+            </div>
+          </div>
+          <div class="field">
+            <label>Catatan Asesmen Mitra Bestari</label>
+            <textarea id="verCatatan">${p.catatan_asesmen !== '-' ? p.catatan_asesmen : ''}</textarea>
+          </div>
+          <button class="btn-ok" onclick="simpanVerifikasi('${idPengajuan}')">Simpan Hasil Verifikasi</button>
+        </div>
+      `;
+    }
+
+    function simpanVerifikasi(idPengajuan) {
+      const p = db.Pengajuan_Kredensial.find(x => x.id_pengajuan === idPengajuan);
+      if (!p) return;
+      const details = db.Detail_Asesmen_RKK.filter(d => d.id_pengajuan === idPengajuan);
+      details.forEach(d => {
+        d.rekomendasi_mitra_bestari = document.getElementById('rek_' + d.id_asesmen).value;
+        d.keterangan = document.getElementById('ketAsm_' + d.id_asesmen).value;
+      });
+
+      const statusBaru = document.getElementById('verStatus').value;
+      p.status_verifikasi = statusBaru;
+      p.id_mitra_bestari = currentUser.id_perawat;
+      p.nama_mitra_bestari = currentUser.nama_lengkap;
+      p.tanggal_verifikasi = new Date().toISOString().slice(0, 10);
+      p.catatan_asesmen = document.getElementById('verCatatan').value.trim() || '-';
+      p.nomor_spk = statusBaru === 'Disetujui' ? document.getElementById('verNoSpk').value.trim() : '-';
+
+      if (statusBaru === 'Disetujui' && p.jenis_pengajuan === 'Kenaikan Jenjang') {
+        const prw = db.Data_Perawat.find(u => u.id_perawat === p.id_perawat);
+        if (prw) prw.jenjang_pk_saat_ini = p.jenjang_pk_dituju;
+      }
+
+      saveDB();
+      toast('Verifikasi ' + idPengajuan + ' tersimpan.');
+      renderTab();
+    }
+
+    // --- MASTER DATA KEWENANGAN ---
+    function renderMasterRKK(box) {
+      box.innerHTML = `
+        <div class="card">
+          <h2>Master Data Kewenangan Klinis (RKK)</h2>
+          <form onsubmit="tambahRKK(event)" class="grid">
+            <div class="field"><label>Kode RKK</label><input type="text" id="rkkKode" placeholder="RKK-07" required /></div>
+            <div class="field"><label>Kategori</label><input type="text" id="rkkKat" placeholder="Tindakan Keperawatan" required /></div>
+            <div class="field"><label>Jenjang PK</label>
+              <select id="rkkPk"><option>PK I</option><option>PK II</option><option>PK III</option></select>
+            </div>
+            <div class="field"><label>Uraian Kewenangan</label><input type="text" id="rkkUraian" placeholder="Deskripsi tindakan klinis" required /></div>
+            <div class="field" style="justify-content:flex-end;">
+              <button type="submit" class="btn-primary">+ Tambah RKK</button>
+            </div>
+          </form>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Kode</th><th>Kategori</th><th>Jenjang PK</th><th>Uraian Kewenangan</th><th>Status</th></tr></thead>
+              <tbody>
+                ${db.Master_Kewenangan.map(r => `
+                  <tr>
+                    <td><strong>${r.kode_rkk}</strong></td>
+                    <td>${r.kategori}</td>
+                    <td><span class="badge">${r.jenjang_pk}</span></td>
+                    <td>${r.uraian_kewenangan}</td>
+                    <td>${r.status_aktif}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    function tambahRKK(e) {
+      e.preventDefault();
+      const kode = document.getElementById('rkkKode').value.trim().toUpperCase();
+      if (db.Master_Kewenangan.some(r => r.kode_rkk === kode)) return toast('Kode RKK sudah ada.');
+      db.Master_Kewenangan.push({
+        kode_rkk: kode,
+        kategori: document.getElementById('rkkKat').value.trim(),
+        uraian_kewenangan: document.getElementById('rkkUraian').value.trim(),
+        jenjang_pk: document.getElementById('rkkPk').value,
+        status_aktif: 'Aktif'
+      });
+      saveDB();
+      toast('RKK ' + kode + ' ditambahkan.');
+      renderTab();
+    }
+
+    // --- MASTER DATA PERAWAT ---
+    function renderMasterPerawat(box) {
+      box.innerHTML = `
+        <div class="card">
+          <h2>Master Data Perawat & Mitra Bestari</h2>
+          <form onsubmit="tambahPerawat(event)" class="grid">
+            <div class="field"><label>NIP / NIK</label><input type="text" id="mNip" required /></div>
+            <div class="field"><label>Nama Lengkap</label><input type="text" id="mNama" required /></div>
+            <div class="field"><label>Email Login</label><input type="email" id="mEmail" required /></div>
+            <div class="field"><label>Password</label><input type="text" id="mPass" value="123456" required /></div>
+            <div class="field"><label>Role</label><select id="mRole"><option>Perawat</option><option>Mitra Bestari</option></select></div>
+            <div class="field"><label>Unit Kerja</label><input type="text" id="mUnit" required /></div>
+            <div class="field"><label>Jenjang PK</label><select id="mPk"><option>PK I</option><option>PK II</option><option>PK III</option><option>PK IV</option></select></div>
+            <div class="field" style="justify-content:flex-end;"><button type="submit" class="btn-primary">+ Tambah Akun</button></div>
+          </form>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>ID</th><th>NIP/NIK</th><th>Nama</th><th>Email</th><th>Role</th><th>Unit</th><th>PK</th><th>STR / SIPP</th></tr></thead>
+              <tbody>
+                ${db.Data_Perawat.map(u => `
+                  <tr>
+                    <td>${u.id_perawat}</td>
+                    <td>${u.nip_nik}</td>
+                    <td><strong>${u.nama_lengkap}</strong></td>
+                    <td>${u.email}</td>
+                    <td><span class="badge">${u.role}</span></td>
+                    <td>${u.unit_kerja}</td>
+                    <td>${u.jenjang_pk_saat_ini}</td>
+                    <td>${u.no_str}<br><span style="font-size:.78rem;color:var(--muted);">${u.no_sipp}</span></td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    function tambahPerawat(e) {
+      e.preventDefault();
+      const email = document.getElementById('mEmail').value.trim().toLowerCase();
+      if (db.Data_Perawat.some(u => u.email.toLowerCase() === email)) return toast('Email sudah terdaftar.');
+      db.Data_Perawat.push({
+        id_perawat: 'PRW-' + String(db.Data_Perawat.length + 1).padStart(3, '0'),
+        nip_nik: document.getElementById('mNip').value.trim(),
+        nama_lengkap: document.getElementById('mNama').value.trim(),
+        email,
+        password: document.getElementById('mPass').value,
+        role: document.getElementById('mRole').value,
+        unit_kerja: document.getElementById('mUnit').value.trim(),
+        jenjang_pk_saat_ini: document.getElementById('mPk').value,
+        no_str: '-', masa_berlaku_str: '', no_sipp: '-', masa_berlaku_sipp: '', status_aktif: 'Aktif'
+      });
+      saveDB();
+      toast('Akun perawat berhasil ditambahkan.');
+      renderTab();
+    }
+
+    // --- GOOGLE SHEETS & EXPORT ---
+    function renderSheetsTab(box) {
+      box.innerHTML = `
+        <div class="card">
+          <h2>Integrasi Google Sheets (Apps Script Web App)</h2>
+          <div class="field">
+            <label>URL Web App Google Apps Script</label>
+            <input type="url" id="gasUrlInput" value="${getGasUrl()}" placeholder="https://script.google.com/macros/s/AKfycb.../exec" />
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px;">
+            <button class="btn-primary" onclick="saveGasUrl()">Simpan URL</button>
+            <button class="btn-secondary" onclick="pingSheets()">Test Koneksi (Ping)</button>
+            <button class="btn-secondary" onclick="pullFromSheets()">⬇️ Pull Data dari Sheets</button>
+            <button class="btn-ok" onclick="pushToSheets()">⬆️ Push Data ke Sheets</button>
+            <label style="display:inline-flex;align-items:center;gap:6px;margin-left:8px;cursor:pointer;">
+              <input type="checkbox" id="autoSyncToggle" onchange="toggleAutoSync()" style="width:auto;" /> Auto-Sync saat simpan
+            </label>
+          </div>
+
+          <h3>Ekspor CSV per Tabel</h3>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;">
+            ${Object.keys(db).map(t => `<button class="btn-secondary btn-sm" onclick="exportCSV('${t}')">📄 Export ${t}.csv</button>`).join('')}
+            <button class="btn-secondary btn-sm" onclick="resetSeed()">🔄 Reset Data Demo</button>
+          </div>
+        </div>
+      `;
+    }
+
+    function saveGasUrl() {
+      const val = document.getElementById('gasUrlInput').value.trim();
+      localStorage.setItem(URL_KEY, val);
+      document.getElementById('syncStatusText').textContent = val ? 'Sheets: Siap' : 'Sheets: Lokal';
+      toast('URL Google Sheets disimpan.');
+    }
+
+    function toggleAutoSync() {
+      const enabled = document.getElementById('autoSyncToggle').checked;
+      clearInterval(autoSyncTimer);
+      if (enabled && getGasUrl()) {
+        autoSyncTimer = setInterval(() => pullFromSheets(true), 60000);
+        toast('Auto-Sync aktif (tiap 60 detik saat pull & otomatis saat simpan).');
+      }
+    }
+
+    async function pingSheets() {
+      const url = getGasUrl();
+      if (!url) return toast('Masukkan URL Web App terlebih dahulu.');
+      try {
+        const res = await fetch(`${url}?action=ping`);
+        const json = await res.json();
+        toast(json.message || 'Terhubung!');
+      } catch (err) {
+        toast('Gagal ping: ' + err.message);
+      }
+    }
+
+    async function pullFromSheets(silent = false) {
+      const url = getGasUrl();
+      if (!url) return !silent && toast('URL Google Sheets belum diisi.');
+      try {
+        const res = await fetch(`${url}?action=pullAll`);
+        const json = await res.json();
+        if (json.status === 'success' && json.data) {
+          Object.keys(SEED_DATA).forEach(k => {
+            if (Array.isArray(json.data[k])) db[k] = json.data[k];
+          });
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+          if (!silent) toast('Data berhasil ditarik (Pull) dari Google Sheets.');
+          renderTab();
+        } else {
+          !silent && toast('Gagal pull: ' + (json.message || 'Respon tidak valid'));
+        }
+      } catch (err) {
+        !silent && toast('Error pull: ' + err.message);
+      }
+    }
+
+    async function pushToSheets(silent = false) {
+      const url = getGasUrl();
+      if (!url) return !silent && toast('URL Google Sheets belum diisi.');
+      try {
+        await fetch(url, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'pushAll', data: db })
+        });
+        !silent && toast('Data dikirim (Push) ke Google Sheets.');
+      } catch (err) {
+        !silent && toast('Error push: ' + err.message);
+      }
+    }
+
+    function exportCSV(tableName) {
+      const rows = db[tableName] || [];
+      if (!rows.length) return toast('Tabel kosong.');
+      const headers = Object.keys(rows[0]);
+      const csv = [
+        headers.join(','),
+        ...rows.map(r => headers.map(h => `"${String(r[h] ?? '').replace(/"/g, '""')}"`).join(','))
+      ].join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `${tableName}.csv`;
+      a.click();
+    }
+
+    function resetSeed() {
+      db = JSON.parse(JSON.stringify(SEED_DATA));
+      saveDB(false);
+      toast('Data demo dikembalikan ke awal.');
+      renderTab();
+    }
+
+    // --- CETAK SPK ---
+    function cetakSPK(idPengajuan) {
+      const p = db.Pengajuan_Kredensial.find(x => x.id_pengajuan === idPengajuan);
+      const prw = db.Data_Perawat.find(u => u.id_perawat === p.id_perawat) || {};
+      const details = db.Detail_Asesmen_RKK.filter(d => d.id_pengajuan === idPengajuan);
+      document.getElementById('printArea').innerHTML = `
+        <h2 style="text-align:center;margin-bottom:4px;">SURAT PENUGASAN KLINIS (SPK) & RINCIAN KEWENANGAN KLINIS</h2>
+        <p style="text-align:center;margin-bottom:18px;">Nomor: <strong>${p.nomor_spk}</strong></p>
+        <p><strong>Nama Perawat:</strong> ${p.nama_perawat} | <strong>NIP/NIK:</strong> ${prw.nip_nik || '-'}</p>
+        <p><strong>Unit Kerja:</strong> ${p.unit_kerja} | <strong>Jenjang PK:</strong> ${p.jenjang_pk_dituju}</p>
+        <p><strong>STR / SIPP:</strong> ${prw.no_str || '-'} / ${prw.no_sipp || '-'}</p>
+        <table style="margin-top:14px;">
+          <thead><tr><th>Kode</th><th>Uraian Kewenangan Klinis</th><th>Rekomendasi Mitra Bestari</th></tr></thead>
+          <tbody>
+            ${details.map(d => `<tr><td>${d.kode_rkk}</td><td>${d.uraian_kewenangan}</td><td>${d.rekomendasi_mitra_bestari}</td></tr>`).join('')}
+          </tbody>
+        </table>
+        <p style="margin-top:24px;">Diverifikasi oleh: <strong>${p.nama_mitra_bestari}</strong> (${p.tanggal_verifikasi})</p>
+      `;
+      window.print();
+    }
+  </script>
+</body>
+</html>
