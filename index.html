@@ -60,7 +60,6 @@
     .btn-err { background: #b91c1c; color: #fff; }
     .btn-sm { padding: 5px 10px; font-size: .8rem; }
     .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
-    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
     .field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; }
     label { font-size: .82rem; font-weight: 600; color: var(--muted); }
     input, select, textarea {
@@ -81,13 +80,19 @@
       border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px;
       margin-bottom: 8px; background: #f8fafc;
     }
+    .drive-link {
+      display: inline-flex; align-items: center; gap: 4px; color: var(--teal);
+      font-weight: 600; text-decoration: none; font-size: .83rem;
+    }
+    .drive-link:hover { text-decoration: underline; }
     .toast {
       position: fixed; bottom: 20px; right: 20px; background: #0f172a; color: #fff;
       padding: 10px 16px; border-radius: 8px; font-size: .88rem; z-index: 99;
       box-shadow: 0 4px 12px rgba(0,0,0,.2); display: none;
     }
     .hidden { display: none !important; }
-    .login-box { max-width: 440px; margin: 40px auto; }
+    .auth-box { max-width: 560px; margin: 30px auto; }
+    .auth-switch { display: flex; gap: 8px; margin-bottom: 16px; border-bottom: 1px solid var(--border); padding-bottom: 12px; }
     .demo-btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
     .print-area { display: none; }
     @media print {
@@ -106,29 +111,107 @@
   </header>
 
   <div class="container">
-    <!-- HALAMAN LOGIN -->
-    <div id="loginSection" class="card login-box">
-      <h2>Masuk ke Sistem Kredensial</h2>
-      <p style="font-size:.86rem;color:var(--muted);margin-bottom:14px;">
-        Gunakan akun Perawat atau Mitra Bestari untuk mengakses fitur sesuai peran.
-      </p>
-      <form onsubmit="handleLogin(event)">
-        <div class="field">
-          <label>Email atau NIP/NIRA</label>
-          <input type="text" id="loginId" required placeholder="contoh: perawat1@rs.id atau 3171012001" />
-        </div>
-        <div class="field">
-          <label>Password</label>
-          <input type="password" id="loginPass" required placeholder="Masukkan password" />
-        </div>
-        <button type="submit" class="btn-primary" style="width:100%;">Masuk</button>
-      </form>
+    <!-- HALAMAN LOGIN & REGISTRASI AKUN -->
+    <div id="loginSection" class="card auth-box">
+      <div class="auth-switch">
+        <button type="button" class="tab-btn active" id="btnShowLogin" onclick="toggleAuthMode('login')">🔑 Masuk (Login)</button>
+        <button type="button" class="tab-btn" id="btnShowRegister" onclick="toggleAuthMode('register')">📝 Buat Akun Baru</button>
+      </div>
 
-      <h3>Login Cepat Akun Demo</h3>
-      <div class="demo-btns">
-        <button class="btn-secondary btn-sm" onclick="quickLogin('rina@rs.id','123456')">Perawat (PK II)</button>
-        <button class="btn-secondary btn-sm" onclick="quickLogin('budi@rs.id','123456')">Perawat (PK III)</button>
-        <button class="btn-secondary btn-sm" onclick="quickLogin('bestari@rs.id','123456')">Mitra Bestari</button>
+      <!-- FORM LOGIN -->
+      <div id="loginFormWrap">
+        <h2>Masuk ke Sistem Kredensial</h2>
+        <p style="font-size:.86rem;color:var(--muted);margin-bottom:14px;">
+          Gunakan akun Perawat atau Mitra Bestari untuk mengakses fitur sesuai peran.
+        </p>
+        <form onsubmit="handleLogin(event)">
+          <div class="field">
+            <label>Email atau NIP/NIK</label>
+            <input type="text" id="loginId" required placeholder="contoh: rina@rs.id atau 3171012001" />
+          </div>
+          <div class="field">
+            <label>Password</label>
+            <input type="password" id="loginPass" required placeholder="Masukkan password" />
+          </div>
+          <button type="submit" class="btn-primary" style="width:100%;">Masuk</button>
+        </form>
+
+        <h3>Login Cepat Akun Demo</h3>
+        <div class="demo-btns">
+          <button type="button" class="btn-secondary btn-sm" onclick="quickLogin('rina@rs.id','123456')">Perawat (PK II)</button>
+          <button type="button" class="btn-secondary btn-sm" onclick="quickLogin('budi@rs.id','123456')">Perawat (PK III)</button>
+          <button type="button" class="btn-secondary btn-sm" onclick="quickLogin('bestari@rs.id','123456')">Mitra Bestari</button>
+        </div>
+      </div>
+
+      <!-- FORM REGISTRASI AKUN BARU -->
+      <div id="registerFormWrap" class="hidden">
+        <h2>Registrasi Buat Akun Baru</h2>
+        <p style="font-size:.86rem;color:var(--muted);margin-bottom:14px;">
+          Lengkapi biodata, nomor registrasi profesi, serta tautan folder/file Google Drive berkas data perawat Anda.
+        </p>
+        <form onsubmit="handleRegister(event)">
+          <div class="grid">
+            <div class="field">
+              <label>Daftar Sebagai (Role) *</label>
+              <select id="regAccRole" required>
+                <option value="Perawat">Perawat</option>
+                <option value="Mitra Bestari">Mitra Bestari</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>NIP / NIK *</label>
+              <input type="text" id="regAccNip" required placeholder="Contoh: 3171012005" />
+            </div>
+            <div class="field">
+              <label>Nama Lengkap & Gelar *</label>
+              <input type="text" id="regAccNama" required placeholder="Ns. Nama Lengkap, S.Kep" />
+            </div>
+            <div class="field">
+              <label>Unit Kerja / Ruangan *</label>
+              <input type="text" id="regAccUnit" required placeholder="Contoh: Ruang Rawat Inap / ICU" />
+            </div>
+            <div class="field">
+              <label>Email Login *</label>
+              <input type="email" id="regAccEmail" required placeholder="nama@rs.id" />
+            </div>
+            <div class="field">
+              <label>Password *</label>
+              <input type="password" id="regAccPass" required minlength="4" placeholder="Minimal 4 karakter" />
+            </div>
+            <div class="field">
+              <label>Jenjang PK Saat Ini</label>
+              <select id="regAccPk">
+                <option value="Pra PK">Pra PK</option>
+                <option value="PK I" selected>PK I</option>
+                <option value="PK II">PK II</option>
+                <option value="PK III">PK III</option>
+                <option value="PK IV">PK IV</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>No. STR</label>
+              <input type="text" id="regAccStr" placeholder="Nomor STR aktif" />
+            </div>
+            <div class="field">
+              <label>Masa Berlaku STR</label>
+              <input type="date" id="regAccStrExp" />
+            </div>
+            <div class="field">
+              <label>No. SIPP</label>
+              <input type="text" id="regAccSipp" placeholder="Nomor SIPP aktif" />
+            </div>
+            <div class="field">
+              <label>Masa Berlaku SIPP</label>
+              <input type="date" id="regAccSippExp" />
+            </div>
+          </div>
+          <div class="field">
+            <label>Link Google Drive File/Folder Data Perawat (STR, SIPP, Ijazah, Sertifikat)</label>
+            <input type="url" id="regAccDrive" placeholder="https://drive.google.com/drive/folders/..." />
+          </div>
+          <button type="submit" class="btn-primary" style="width:100%;">Daftar & Buat Akun</button>
+        </form>
       </div>
     </div>
 
@@ -158,14 +241,14 @@
   <div class="toast" id="toast"></div>
 
   <script>
-    const STORAGE_KEY = 'SI_KREDENSIAL_DB_V1';
+    const STORAGE_KEY = 'SI_KREDENSIAL_DB_V2';
     const URL_KEY = 'SI_KREDENSIAL_GAS_URL';
 
     const SEED_DATA = {
       Data_Perawat: [
-        { id_perawat: 'PRW-001', nip_nik: '3171012001', nama_lengkap: 'Ns. Rina Marlina, S.Kep', email: 'rina@rs.id', password: '123456', role: 'Perawat', unit_kerja: 'Rawat Inap Bedah', jenjang_pk_saat_ini: 'PK II', no_str: 'STR-2023-001122', masa_berlaku_str: '2028-05-12', no_sipp: 'SIPP-445/2023', masa_berlaku_sipp: '2028-05-12', status_aktif: 'Aktif' },
-        { id_perawat: 'PRW-002', nip_nik: '3171012002', nama_lengkap: 'Ns. Budi Santoso, S.Kep', email: 'budi@rs.id', password: '123456', role: 'Perawat', unit_kerja: 'IGD', jenjang_pk_saat_ini: 'PK III', no_str: 'STR-2022-008899', masa_berlaku_str: '2027-08-20', no_sipp: 'SIPP-210/2022', masa_berlaku_sipp: '2027-08-20', status_aktif: 'Aktif' },
-        { id_perawat: 'PRW-003', nip_nik: '3171011001', nama_lengkap: 'Ns. Siti Aminah, M.Kep', email: 'bestari@rs.id', password: '123456', role: 'Mitra Bestari', unit_kerja: 'Komite Keperawatan', jenjang_pk_saat_ini: 'PK IV', no_str: 'STR-2021-005544', masa_berlaku_str: '2029-01-10', no_sipp: 'SIPP-102/2021', masa_berlaku_sipp: '2029-01-10', status_aktif: 'Aktif' }
+        { id_perawat: 'PRW-001', nip_nik: '3171012001', nama_lengkap: 'Ns. Rina Marlina, S.Kep', email: 'rina@rs.id', password: '123456', role: 'Perawat', unit_kerja: 'Rawat Inap Bedah', jenjang_pk_saat_ini: 'PK II', no_str: 'STR-2023-001122', masa_berlaku_str: '2028-05-12', no_sipp: 'SIPP-445/2023', masa_berlaku_sipp: '2028-05-12', status_aktif: 'Aktif', link_berkas_drive: 'https://drive.google.com' },
+        { id_perawat: 'PRW-002', nip_nik: '3171012002', nama_lengkap: 'Ns. Budi Santoso, S.Kep', email: 'budi@rs.id', password: '123456', role: 'Perawat', unit_kerja: 'IGD', jenjang_pk_saat_ini: 'PK III', no_str: 'STR-2022-008899', masa_berlaku_str: '2027-08-20', no_sipp: 'SIPP-210/2022', masa_berlaku_sipp: '2027-08-20', status_aktif: 'Aktif', link_berkas_drive: 'https://drive.google.com' },
+        { id_perawat: 'PRW-003', nip_nik: '3171011001', nama_lengkap: 'Ns. Siti Aminah, M.Kep', email: 'bestari@rs.id', password: '123456', role: 'Mitra Bestari', unit_kerja: 'Komite Keperawatan', jenjang_pk_saat_ini: 'PK IV', no_str: 'STR-2021-005544', masa_berlaku_str: '2029-01-10', no_sipp: 'SIPP-102/2021', masa_berlaku_sipp: '2029-01-10', status_aktif: 'Aktif', link_berkas_drive: '-' }
       ],
       Master_Kewenangan: [
         { kode_rkk: 'RKK-01', kategori: 'Asuhan Dasar', uraian_kewenangan: 'Pengkajian keperawatan dasar pasien tanpa komplikasi', jenjang_pk: 'PK I', status_aktif: 'Aktif' },
@@ -176,8 +259,8 @@
         { kode_rkk: 'RKK-06', kategori: 'Pemantauan Intensif', uraian_kewenangan: 'Interpretasi EKG dasar dan pemantauan hemodinamik non-invasif', jenjang_pk: 'PK III', status_aktif: 'Aktif' }
       ],
       Pengajuan_Kredensial: [
-        { id_pengajuan: 'KRD-2026-001', tanggal_pengajuan: '2026-12-01', id_perawat: 'PRW-001', nama_perawat: 'Ns. Rina Marlina, S.Kep', unit_kerja: 'Rawat Inap Bedah', jenis_pengajuan: 'Kenaikan Jenjang', jenjang_pk_dituju: 'PK III', daftar_kode_rkk_diajukan: 'RKK-05, RKK-06', status_verifikasi: 'Menunggu Verifikasi', id_mitra_bestari: '', nama_mitra_bestari: '-', tanggal_verifikasi: '-', catatan_asesmen: '-', nomor_spk: '-' },
-        { id_pengajuan: 'KRD-2026-002', tanggal_pengajuan: '2026-11-15', id_perawat: 'PRW-002', nama_perawat: 'Ns. Budi Santoso, S.Kep', unit_kerja: 'IGD', jenis_pengajuan: 'Rekredensial', jenjang_pk_dituju: 'PK III', daftar_kode_rkk_diajukan: 'RKK-05, RKK-06', status_verifikasi: 'Disetujui', id_mitra_bestari: 'PRW-003', nama_mitra_bestari: 'Ns. Siti Aminah, M.Kep', tanggal_verifikasi: '2026-11-25', catatan_asesmen: 'Kompeten penuh pada seluruh RKK PK III', nomor_spk: 'SPK/KOMKEP/XI/2026/014' }
+        { id_pengajuan: 'KRD-2026-001', tanggal_pengajuan: '2026-12-01', id_perawat: 'PRW-001', nama_perawat: 'Ns. Rina Marlina, S.Kep', unit_kerja: 'Rawat Inap Bedah', jenis_pengajuan: 'Kenaikan Jenjang', jenjang_pk_dituju: 'PK III', daftar_kode_rkk_diajukan: 'RKK-05, RKK-06', status_verifikasi: 'Menunggu Verifikasi', id_mitra_bestari: '', nama_mitra_bestari: '-', tanggal_verifikasi: '-', catatan_asesmen: '-', nomor_spk: '-', link_berkas_drive: 'https://drive.google.com' },
+        { id_pengajuan: 'KRD-2026-002', tanggal_pengajuan: '2026-11-15', id_perawat: 'PRW-002', nama_perawat: 'Ns. Budi Santoso, S.Kep', unit_kerja: 'IGD', jenis_pengajuan: 'Rekredensial', jenjang_pk_dituju: 'PK III', daftar_kode_rkk_diajukan: 'RKK-05, RKK-06', status_verifikasi: 'Disetujui', id_mitra_bestari: 'PRW-003', nama_mitra_bestari: 'Ns. Siti Aminah, M.Kep', tanggal_verifikasi: '2026-11-25', catatan_asesmen: 'Kompeten penuh pada seluruh RKK PK III', nomor_spk: 'SPK/KOMKEP/XI/2026/014', link_berkas_drive: 'https://drive.google.com' }
       ],
       Detail_Asesmen_RKK: [
         { id_asesmen: 'ASM-001', id_pengajuan: 'KRD-2026-001', kode_rkk: 'RKK-05', uraian_kewenangan: 'Resusitasi jantung paru (RJP) dan manajemen jalan napas dasar', self_assessment: 'Mandiri', rekomendasi_mitra_bestari: 'Belum Dinilai', keterangan: 'Siap diuji klinis' },
@@ -204,7 +287,7 @@
 
     function saveDB(autoPush = true) {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
-      if (autoPush && getGasUrl() && document.getElementById('autoSyncToggle')?.checked) {
+      if (autoPush && getGasUrl()) {
         pushToSheets(true);
       }
     }
@@ -218,7 +301,7 @@
       el.textContent = msg;
       el.style.display = 'block';
       clearTimeout(el._t);
-      el._t = setTimeout(() => { el.style.display = 'none'; }, 3000);
+      el._t = setTimeout(() => { el.style.display = 'none'; }, 3200);
     }
 
     function statusBadge(st) {
@@ -227,17 +310,68 @@
       return `<span class="badge warn">${st}</span>`;
     }
 
-    // AUTH
+    function formatDriveLink(url, label = '📂 Buka Berkas Drive') {
+      if (!url || url === '-' || !url.startsWith('http')) {
+        return '<span style="color:var(--muted);font-size:.8rem;">Belum ada link</span>';
+      }
+      return `<a href="${url}" target="_blank" rel="noopener noreferrer" class="drive-link">${label} ↗</a>`;
+    }
+
+    // AUTH & REGISTRASI AKUN
+    function toggleAuthMode(mode) {
+      const isLogin = mode === 'login';
+      document.getElementById('loginFormWrap').classList.toggle('hidden', !isLogin);
+      document.getElementById('registerFormWrap').classList.toggle('hidden', isLogin);
+      document.getElementById('btnShowLogin').classList.toggle('active', isLogin);
+      document.getElementById('btnShowRegister').classList.toggle('active', !isLogin);
+    }
+
     function handleLogin(e) {
       e.preventDefault();
       const idVal = document.getElementById('loginId').value.trim().toLowerCase();
       const passVal = document.getElementById('loginPass').value;
       const found = db.Data_Perawat.find(u =>
-        (u.email.toLowerCase() === idVal || String(u.nip_nik).toLowerCase() === idVal) &&
+        (String(u.email).toLowerCase() === idVal || String(u.nip_nik).toLowerCase() === idVal) &&
         String(u.password) === passVal
       );
       if (!found) return toast('Email/NIP atau password tidak cocok.');
       currentUser = found;
+      enterApp();
+    }
+
+    function handleRegister(e) {
+      e.preventDefault();
+      const email = document.getElementById('regAccEmail').value.trim().toLowerCase();
+      const nip = document.getElementById('regAccNip').value.trim();
+
+      if (db.Data_Perawat.some(u => String(u.email).toLowerCase() === email)) {
+        return toast('Email sudah terdaftar. Silakan langsung login.');
+      }
+      if (db.Data_Perawat.some(u => String(u.nip_nik) === nip)) {
+        return toast('NIP/NIK sudah terdaftar.');
+      }
+
+      const newUser = {
+        id_perawat: 'PRW-' + String(db.Data_Perawat.length + 1).padStart(3, '0'),
+        nip_nik: nip,
+        nama_lengkap: document.getElementById('regAccNama').value.trim(),
+        email: email,
+        password: document.getElementById('regAccPass').value,
+        role: document.getElementById('regAccRole').value,
+        unit_kerja: document.getElementById('regAccUnit').value.trim(),
+        jenjang_pk_saat_ini: document.getElementById('regAccPk').value,
+        no_str: document.getElementById('regAccStr').value.trim() || '-',
+        masa_berlaku_str: document.getElementById('regAccStrExp').value || '',
+        no_sipp: document.getElementById('regAccSipp').value.trim() || '-',
+        masa_berlaku_sipp: document.getElementById('regAccSippExp').value || '',
+        status_aktif: 'Aktif',
+        link_berkas_drive: document.getElementById('regAccDrive').value.trim() || '-'
+      };
+
+      db.Data_Perawat.push(newUser);
+      saveDB();
+      currentUser = newUser;
+      toast('Akun berhasil dibuat! Selamat datang, ' + newUser.nama_lengkap);
       enterApp();
     }
 
@@ -253,6 +387,7 @@
       currentUser = null;
       document.getElementById('appSection').classList.add('hidden');
       document.getElementById('loginSection').classList.remove('hidden');
+      toggleAuthMode('login');
     }
 
     function enterApp() {
@@ -272,7 +407,7 @@
         : [
             { id: 'pengajuan_saya', label: '📄 Pengajuan Saya' },
             { id: 'registrasi_kredensial', label: '➕ Registrasi Kredensial' },
-            { id: 'profil_saya', label: '🪪 Profil & STR/SIPP' },
+            { id: 'profil_saya', label: '🪪 Profil & Link Google Drive' },
             { id: 'sheets', label: '🗄️ Google Sheets & Export' }
           ];
 
@@ -292,7 +427,7 @@
 
     function openSheetsPanel() {
       if (!currentUser) {
-        alert('Silakan login terlebih dahulu untuk membuka menu Google Sheets.');
+        alert('Silakan login atau buat akun terlebih dahulu untuk membuka menu Google Sheets.');
         return;
       }
       switchTab('sheets');
@@ -319,8 +454,8 @@
             <table>
               <thead>
                 <tr>
-                  <th>ID</th><th>Tanggal</th><th>Jenis</th><th>Jenjang Dituju</th>
-                  <th>RKK Diajukan</th><th>Status</th><th>No. SPK & Catatan</th><th>Aksi</th>
+                  <th>ID</th><th>Tanggal</th><th>Jenis</th><th>Jenjang</th>
+                  <th>RKK Diajukan</th><th>Berkas Drive</th><th>Status</th><th>No. SPK & Catatan</th><th>Aksi</th>
                 </tr>
               </thead>
               <tbody>
@@ -331,6 +466,7 @@
                     <td>${p.jenis_pengajuan}</td>
                     <td><span class="badge">${p.jenjang_pk_dituju}</span></td>
                     <td>${p.daftar_kode_rkk_diajukan}</td>
+                    <td>${formatDriveLink(p.link_berkas_drive, '📂 Portofolio')}</td>
                     <td>${statusBadge(p.status_verifikasi)}</td>
                     <td>
                       <div><strong>SPK:</strong> ${p.nomor_spk}</div>
@@ -342,7 +478,7 @@
                         : `<button class="btn-secondary btn-sm" onclick="lihatDetailAsesmen('${p.id_pengajuan}')">Detail</button>`}
                     </td>
                   </tr>
-                `).join('') : '<tr><td colspan="8">Belum ada pengajuan kredensial.</td></tr>'}
+                `).join('') : '<tr><td colspan="9">Belum ada pengajuan kredensial.</td></tr>'}
               </tbody>
             </table>
           </div>
@@ -379,6 +515,7 @@
     // --- PERAWAT: REGISTRASI KREDENSIAL ---
     function renderRegistrasiKredensial(box) {
       const rkkAktif = db.Master_Kewenangan.filter(r => r.status_aktif === 'Aktif');
+      const defaultDrive = (currentUser.link_berkas_drive && currentUser.link_berkas_drive !== '-') ? currentUser.link_berkas_drive : '';
       box.innerHTML = `
         <div class="card">
           <h2>Formulir Registrasi Kredensial & Self-Assessment RKK</h2>
@@ -401,6 +538,12 @@
                   <option value="PK III">PK III</option>
                 </select>
               </div>
+            </div>
+
+            <div class="field">
+              <label>Link Google Drive Berkas Portofolio & Bukti Logbook Kredensial *</label>
+              <input type="url" id="regDriveLink" required value="${defaultDrive}" placeholder="https://drive.google.com/drive/folders/... (pastikan akses link aktif)" />
+              <span style="font-size:.78rem;color:var(--muted);">Tautan ini akan dibuka oleh Mitra Bestari saat memverifikasi STR, SIPP, ijazah, sertifikat pelatihan, dan logbook tindakan Anda.</span>
             </div>
 
             <h3>Pilih Butir Rincian Kewenangan Klinis (RKK) & Self-Assessment</h3>
@@ -450,6 +593,7 @@
       const today = new Date().toISOString().slice(0, 10);
       const jenis = document.getElementById('regJenis').value;
       const jenjang = document.getElementById('regJenjang').value || currentUser.jenjang_pk_saat_ini;
+      const driveUrl = document.getElementById('regDriveLink').value.trim();
 
       const pengajuanBaru = {
         id_pengajuan: idPengajuan,
@@ -465,7 +609,8 @@
         nama_mitra_bestari: '-',
         tanggal_verifikasi: '-',
         catatan_asesmen: '-',
-        nomor_spk: '-'
+        nomor_spk: '-',
+        link_berkas_drive: driveUrl
       };
 
       const startIdx = db.Detail_Asesmen_RKK.length;
@@ -488,11 +633,12 @@
       switchTab('pengajuan_saya');
     }
 
-    // --- PERAWAT: PROFIL ---
+    // --- PERAWAT: PROFIL & LINK GOOGLE DRIVE ---
     function renderProfilPerawat(box) {
+      const curDrive = (currentUser.link_berkas_drive && currentUser.link_berkas_drive !== '-') ? currentUser.link_berkas_drive : '';
       box.innerHTML = `
         <div class="card">
-          <h2>Profil & Status STR / SIPP</h2>
+          <h2>Profil, STR / SIPP & Folder Google Drive Data Perawat</h2>
           <form onsubmit="updateProfil(event)">
             <div class="grid">
               <div class="field"><label>NIP / NIK</label><input type="text" id="pNip" value="${currentUser.nip_nik}" required /></div>
@@ -500,7 +646,7 @@
               <div class="field"><label>Unit Kerja</label><input type="text" id="pUnit" value="${currentUser.unit_kerja}" required /></div>
               <div class="field"><label>Jenjang PK Saat Ini</label>
                 <select id="pPk">
-                  ${['PK I','PK II','PK III','PK IV'].map(pk => `<option ${currentUser.jenjang_pk_saat_ini===pk?'selected':''}>${pk}</option>`).join('')}
+                  ${['Pra PK','PK I','PK II','PK III','PK IV'].map(pk => `<option ${currentUser.jenjang_pk_saat_ini===pk?'selected':''}>${pk}</option>`).join('')}
                 </select>
               </div>
               <div class="field"><label>No. STR</label><input type="text" id="pStr" value="${currentUser.no_str}" /></div>
@@ -508,7 +654,12 @@
               <div class="field"><label>No. SIPP</label><input type="text" id="pSipp" value="${currentUser.no_sipp}" /></div>
               <div class="field"><label>Masa Berlaku SIPP</label><input type="date" id="pSippExp" value="${currentUser.masa_berlaku_sipp}" /></div>
             </div>
-            <button type="submit" class="btn-primary">Simpan Profil</button>
+            <div class="field">
+              <label>Link Folder/File Google Drive Berkas Data Perawat</label>
+              <input type="url" id="pDrive" value="${curDrive}" placeholder="https://drive.google.com/drive/folders/..." />
+              <div style="margin-top:4px;">${formatDriveLink(currentUser.link_berkas_drive, '📂 Uji Buka Link Google Drive Anda')}</div>
+            </div>
+            <button type="submit" class="btn-primary">Simpan Perubahan Profil</button>
           </form>
         </div>
       `;
@@ -526,12 +677,13 @@
         no_str: document.getElementById('pStr').value.trim(),
         masa_berlaku_str: document.getElementById('pStrExp').value,
         no_sipp: document.getElementById('pSipp').value.trim(),
-        masa_berlaku_sipp: document.getElementById('pSippExp').value
+        masa_berlaku_sipp: document.getElementById('pSippExp').value,
+        link_berkas_drive: document.getElementById('pDrive').value.trim() || '-'
       });
       currentUser = db.Data_Perawat[idx];
       saveDB();
       enterApp();
-      toast('Profil berhasil diperbarui.');
+      toast('Profil & Link Google Drive berhasil diperbarui.');
     }
 
     // --- MITRA BESTARI: VERIFIKASI ---
@@ -553,7 +705,7 @@
               <thead>
                 <tr>
                   <th>ID</th><th>Perawat</th><th>Unit</th><th>Jenis / PK</th>
-                  <th>RKK</th><th>Status</th><th>No. SPK</th><th>Aksi</th>
+                  <th>Berkas Drive</th><th>Status</th><th>No. SPK</th><th>Aksi</th>
                 </tr>
               </thead>
               <tbody>
@@ -563,7 +715,7 @@
                     <td>${p.nama_perawat}<br><span style="font-size:.78rem;color:var(--muted);">${p.tanggal_pengajuan}</span></td>
                     <td>${p.unit_kerja}</td>
                     <td>${p.jenis_pengajuan}<br><strong>${p.jenjang_pk_dituju}</strong></td>
-                    <td>${p.daftar_kode_rkk_diajukan}</td>
+                    <td>${formatDriveLink(p.link_berkas_drive, '📂 Lihat Berkas')}</td>
                     <td>${statusBadge(p.status_verifikasi)}</td>
                     <td>${p.nomor_spk}</td>
                     <td>
@@ -582,12 +734,17 @@
 
     function bukaFormVerifikasi(idPengajuan) {
       const p = db.Pengajuan_Kredensial.find(x => x.id_pengajuan === idPengajuan);
+      const prw = db.Data_Perawat.find(u => u.id_perawat === p.id_perawat) || {};
       const details = db.Detail_Asesmen_RKK.filter(d => d.id_pengajuan === idPengajuan);
       if (!p) return;
 
       document.getElementById('formVerifikasiBox').innerHTML = `
         <div class="card" style="background:#f8fafc;border-color:var(--teal);">
           <h3>Verifikasi Mitra Bestari — ${p.id_pengajuan} (${p.nama_perawat})</h3>
+          <div style="display:flex;flex-wrap:wrap;gap:14px;margin-bottom:12px;padding:10px;background:#fff;border:1px solid var(--border);border-radius:6px;">
+            <div><strong>Berkas Pengajuan:</strong> ${formatDriveLink(p.link_berkas_drive, '📂 Buka Portofolio Kredensial')}</div>
+            <div><strong>Berkas Master Perawat:</strong> ${formatDriveLink(prw.link_berkas_drive, '📂 Buka Folder Data Perawat')}</div>
+          </div>
           <div class="table-wrap">
             <table>
               <thead><tr><th>Kode</th><th>Uraian RKK</th><th>Self Assessment</th><th>Rekomendasi Bestari</th><th>Keterangan</th></tr></thead>
@@ -725,12 +882,13 @@
             <div class="field"><label>Password</label><input type="text" id="mPass" value="123456" required /></div>
             <div class="field"><label>Role</label><select id="mRole"><option>Perawat</option><option>Mitra Bestari</option></select></div>
             <div class="field"><label>Unit Kerja</label><input type="text" id="mUnit" required /></div>
-            <div class="field"><label>Jenjang PK</label><select id="mPk"><option>PK I</option><option>PK II</option><option>PK III</option><option>PK IV</option></select></div>
+            <div class="field"><label>Jenjang PK</label><select id="mPk"><option>Pra PK</option><option>PK I</option><option>PK II</option><option>PK III</option><option>PK IV</option></select></div>
+            <div class="field"><label>Link Google Drive Data Perawat</label><input type="url" id="mDrive" placeholder="https://drive.google.com/..." /></div>
             <div class="field" style="justify-content:flex-end;"><button type="submit" class="btn-primary">+ Tambah Akun</button></div>
           </form>
           <div class="table-wrap">
             <table>
-              <thead><tr><th>ID</th><th>NIP/NIK</th><th>Nama</th><th>Email</th><th>Role</th><th>Unit</th><th>PK</th><th>STR / SIPP</th></tr></thead>
+              <thead><tr><th>ID</th><th>NIP/NIK</th><th>Nama</th><th>Email</th><th>Role</th><th>Unit</th><th>PK</th><th>Berkas Drive</th></tr></thead>
               <tbody>
                 ${db.Data_Perawat.map(u => `
                   <tr>
@@ -741,7 +899,7 @@
                     <td><span class="badge">${u.role}</span></td>
                     <td>${u.unit_kerja}</td>
                     <td>${u.jenjang_pk_saat_ini}</td>
-                    <td>${u.no_str}<br><span style="font-size:.78rem;color:var(--muted);">${u.no_sipp}</span></td>
+                    <td>${formatDriveLink(u.link_berkas_drive, '📂 Berkas')}</td>
                   </tr>
                 `).join('')}
               </tbody>
@@ -754,7 +912,7 @@
     function tambahPerawat(e) {
       e.preventDefault();
       const email = document.getElementById('mEmail').value.trim().toLowerCase();
-      if (db.Data_Perawat.some(u => u.email.toLowerCase() === email)) return toast('Email sudah terdaftar.');
+      if (db.Data_Perawat.some(u => String(u.email).toLowerCase() === email)) return toast('Email sudah terdaftar.');
       db.Data_Perawat.push({
         id_perawat: 'PRW-' + String(db.Data_Perawat.length + 1).padStart(3, '0'),
         nip_nik: document.getElementById('mNip').value.trim(),
@@ -764,7 +922,8 @@
         role: document.getElementById('mRole').value,
         unit_kerja: document.getElementById('mUnit').value.trim(),
         jenjang_pk_saat_ini: document.getElementById('mPk').value,
-        no_str: '-', masa_berlaku_str: '', no_sipp: '-', masa_berlaku_sipp: '', status_aktif: 'Aktif'
+        no_str: '-', masa_berlaku_str: '', no_sipp: '-', masa_berlaku_sipp: '', status_aktif: 'Aktif',
+        link_berkas_drive: document.getElementById('mDrive').value.trim() || '-'
       });
       saveDB();
       toast('Akun perawat berhasil ditambahkan.');
@@ -786,7 +945,7 @@
             <button class="btn-secondary" onclick="pullFromSheets()">⬇️ Pull Data dari Sheets</button>
             <button class="btn-ok" onclick="pushToSheets()">⬆️ Push Data ke Sheets</button>
             <label style="display:inline-flex;align-items:center;gap:6px;margin-left:8px;cursor:pointer;">
-              <input type="checkbox" id="autoSyncToggle" onchange="toggleAutoSync()" style="width:auto;" /> Auto-Sync saat simpan
+              <input type="checkbox" id="autoSyncToggle" onchange="toggleAutoSync()" style="width:auto;" /> Auto-Sync (60 detik)
             </label>
           </div>
 
@@ -811,7 +970,7 @@
       clearInterval(autoSyncTimer);
       if (enabled && getGasUrl()) {
         autoSyncTimer = setInterval(() => pullFromSheets(true), 60000);
-        toast('Auto-Sync aktif (tiap 60 detik saat pull & otomatis saat simpan).');
+        toast('Auto-Sync pull berkala aktif.');
       }
     }
 
